@@ -12,4 +12,4 @@ Input will be read from `input.txt` (you can change that if you want), otherwise
 
 Codeforces and Leetcode have different problem index so the correct file will be run, even if there is duplicate the later edited file will be run. For Leetcode, it will copy to clipboard the correct solution snippet (trim away `main()` if it exists), you then can paste into the browser and run tests.
 
-> Note: Only C17, C++23, and Rust (2024 edition) are supported by the Makefile.
+> Note: Only support C17, C++23, and Rust (2024 edition).
