@@ -1,0 +1,6 @@
+If:
+  PathMatch: .*\.(c|cpp)$
+CompileFlags:
+  Add:
+    - -include
+    - lc.h
