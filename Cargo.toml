@@ -1,0 +1,8 @@
+[package]
+name = "practice"
+version = "0.1.0"
+edition = "2024"
+build = ".cargo/build.rs"
+
+[lib]
+path = ".cargo/lib.rs"
