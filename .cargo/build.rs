@@ -9,8 +9,8 @@ fn main() {
     let mut code = String::new();
     let mut seen = HashSet::new();
 
-    // Mirror the Makefile: LeetCode files omit `struct Solution;` while Codeforces files are standalone.
-    for (dir, prefix, with_solution) in [("leetcode", "lc", true), ("codeforces", "cf", false)] {
+    // Load each solution file as a real module via #[path] so rust-analyzer enables all code actions.
+    for (dir, prefix) in [("leetcode", "lc"), ("codeforces", "cf")] {
         let dir_path = Path::new(&manifest_dir).join(dir);
         let Ok(entries) = fs::read_dir(&dir_path) else {
             continue;
@@ -36,11 +36,10 @@ fn main() {
                 suffix += 1;
             }
 
-            code.push_str(&format!("#[allow(dead_code)]\nmod {mod_name} {{\n"));
-            if with_solution {
-                code.push_str("    pub struct Solution;\n");
-            }
-            code.push_str(&format!("    include!({:?});\n}}\n", path.to_string_lossy()));
+            code.push_str(&format!(
+                "#[allow(dead_code)]\n#[path = {:?}]\nmod {mod_name};\n",
+                path.to_string_lossy()
+            ));
         }
     }
 

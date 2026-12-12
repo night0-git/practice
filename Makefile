@@ -37,15 +37,17 @@ LC_PROBLEMS := $(filter-out $(CF_ONLY),$(LC_PROBLEMS))
 LATEST_SRC := $(if $(SRCS),$(shell ls -t $(SRCS) | head -n 1))
 LATEST     := $(basename $(notdir $(LATEST_SRC)))
 
-LC_SRC   = $(firstword $(wildcard $(LC_DIR)/$*.cpp $(LC_DIR)/$*.c $(LC_DIR)/$*.rs))
-MAIN_RE := ^[[:space:]]*(int[[:space:]]+main|fn[[:space:]]+main)[[:space:]]*\(
+LC_SRC      = $(firstword $(wildcard $(LC_DIR)/$*.cpp $(LC_DIR)/$*.c $(LC_DIR)/$*.rs))
+MAIN_RE     := ^[[:space:]]*(int[[:space:]]+main|fn[[:space:]]+main)[[:space:]]*\(
+SOLUTION_RE := ^[[:space:]]*(pub[[:space:]]+)?struct[[:space:]]+Solution[[:space:]]*;
 
-# Drop main() and anything after it when copying LeetCode files.
+# Drop main() (and rust's `struct Solution;`) when copying Leetcode files.
 define COPY_TO_CLIPBOARD
 	@set -e; \
 	case "$(1)" in \
-		$(LC_DIR)/*) content=$$(awk '/$(MAIN_RE)/{exit} {print}' "$(1)") ;; \
-		*)           content=$$(cat "$(1)") ;; \
+		$(LC_DIR)/*.rs) content=$$(awk '/$(MAIN_RE)/{exit} /$(SOLUTION_RE)/{next} !s && /^[[:space:]]*$$/{next} {s=1; print}' "$(1)") ;; \
+		$(LC_DIR)/*)    content=$$(awk '/$(MAIN_RE)/{exit} {print}' "$(1)") ;; \
+		*)              content=$$(cat "$(1)") ;; \
 	esac; \
 	if command -v wl-copy >/dev/null 2>&1; then \
 		printf '%s\n' "$$content" | wl-copy; \
@@ -105,7 +107,11 @@ $(OUT_DIR)/$(LC_DIR)/%.o: $(LC_DIR)/%.c $(LC_DIR)/lc.h | $(OUT_DIR)/$(LC_DIR)
 	$(CC) $(CFLAGS) -include $(LC_DIR)/lc.h -c $< -o $@
 
 $(OUT_DIR)/$(LC_DIR)/%.o: $(LC_DIR)/%.rs | $(OUT_DIR)/$(LC_DIR)
-	@printf 'pub struct Solution;\ninclude!("%s");\n' "$(abspath $<)" > $(OUT_DIR)/$(LC_DIR)/$*.rs
+	@if grep -qE '$(SOLUTION_RE)' "$<"; then \
+		printf 'include!("%s");\n' "$(abspath $<)" > $(OUT_DIR)/$(LC_DIR)/$*.rs; \
+	else \
+		printf 'pub struct Solution;\ninclude!("%s");\n' "$(abspath $<)" > $(OUT_DIR)/$(LC_DIR)/$*.rs; \
+	fi
 	@if grep -qE '$(MAIN_RE)' "$<"; then \
 		$(RUSTC) $(RUSTFLAGS) --emit=metadata $(OUT_DIR)/$(LC_DIR)/$*.rs -o $@; \
 	else \
