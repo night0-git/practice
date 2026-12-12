@@ -8,8 +8,25 @@ make 96A # CF
 make 123 # LC
 ```
 
-Input will be read from `input.txt` (you can change that if you want), otherwise from stdin.
+For Codeforces, test cases are read from `input.txt`. To quickly populate `input.txt` with all test cases you can use the [Competitive Companion](https://github.com/jmerle/competitive-companion) extension. First, `make fetch` to start listening on its port, then click the extension icon in the browser on the problem page (the green plus) to send the test cases and they will get written for you.
 
-Codeforces and Leetcode have different problem index so the correct file will be run, even if there is duplicate the later edited file will be run. For Leetcode, it will copy to clipboard the correct solution snippet (trim away `main()` if it exists), you then can paste into the browser and run tests.
+Otherwise, you can write some tests yourself with this format for them to get parsed correctly:
+
+```
+===
+<input>
+---
+<expected>
+===
+<input>
+---
+<expected>
+```
+
+A single plain input is also accepted, for which output will simply be printed to stdout.
+
+---
+
+Codeforces and Leetcode have different problem indices so the right file will be run (on collisions, the later-edited file wins). On a successful run, the solution is copied to the clipboard (for Leetcode, only the solution code will be kept).
 
 > Note: Only support C17, C++23, and Rust (2024 edition).

@@ -14,7 +14,7 @@ CF_SRCS := $(wildcard $(CF_DIR)/*.c $(CF_DIR)/*.cpp $(CF_DIR)/*.rs)
 LC_SRCS := $(wildcard $(LC_DIR)/*.c $(LC_DIR)/*.cpp $(LC_DIR)/*.rs)
 SRCS    := $(CF_SRCS) $(LC_SRCS)
 
-RESERVED    := all copy clean no-sources
+RESERVED    := all fetch clean no-sources
 CF_PROBLEMS := $(filter-out $(RESERVED),$(sort $(basename $(notdir $(CF_SRCS)))))
 LC_PROBLEMS := $(filter-out $(RESERVED),$(sort $(basename $(notdir $(LC_SRCS)))))
 
@@ -37,13 +37,14 @@ LC_PROBLEMS := $(filter-out $(CF_ONLY),$(LC_PROBLEMS))
 LATEST_SRC := $(if $(SRCS),$(shell ls -t $(SRCS) | head -n 1))
 LATEST     := $(basename $(notdir $(LATEST_SRC)))
 
+CF_SRC      = $(firstword $(wildcard $(CF_DIR)/$*.cpp $(CF_DIR)/$*.c $(CF_DIR)/$*.rs))
 LC_SRC      = $(firstword $(wildcard $(LC_DIR)/$*.cpp $(LC_DIR)/$*.c $(LC_DIR)/$*.rs))
 MAIN_RE     := ^[[:space:]]*(int[[:space:]]+main|fn[[:space:]]+main)[[:space:]]*\(
 SOLUTION_RE := ^[[:space:]]*(pub[[:space:]]+)?struct[[:space:]]+Solution[[:space:]]*;
 
 # Drop main() (and rust's `struct Solution;`) when copying Leetcode files.
 define COPY_TO_CLIPBOARD
-	@set -e; \
+set -e; \
 	case "$(1)" in \
 		$(LC_DIR)/*.rs) content=$$(awk '/$(MAIN_RE)/{exit} /$(SOLUTION_RE)/{next} !s && /^[[:space:]]*$$/{next} {s=1; print}' "$(1)") ;; \
 		$(LC_DIR)/*)    content=$$(awk '/$(MAIN_RE)/{exit} {print}' "$(1)") ;; \
@@ -62,24 +63,24 @@ define COPY_TO_CLIPBOARD
 	printf "\nCopied %s to clipboard.\n" "$(1)"
 endef
 
-.PHONY: all copy clean no-sources $(CF_PROBLEMS) $(LC_PROBLEMS)
+.PHONY: all fetch clean no-sources $(CF_PROBLEMS) $(LC_PROBLEMS)
 
 all: $(if $(LATEST),$(LATEST),no-sources)
 
-# Codeforces: compile and run against input.txt (or stdin).
+# Codeforces: compile, run tests from input.txt (or stdin), copy if checked tests pass.
 $(CF_PROBLEMS): %: $(OUT_DIR)/$(CF_DIR)/%
-	@if [ -f "$(INPUT)" ]; then \
-		./$< < "$(INPUT)"; \
-	else \
-		echo "Note: $(INPUT) not found, reading from stdin" >&2; \
-		./$<; \
+	@rc=0; python3 cf.py run ./$< $(INPUT) || rc=$$?; \
+	if [ $$rc -eq 0 ]; then \
+		$(call COPY_TO_CLIPBOARD,$(CF_SRC)); \
+	elif [ $$rc -ne 2 ]; then \
+		exit $$rc; \
 	fi
-
-$(OUT_DIR)/$(CF_DIR)/%: $(CF_DIR)/%.c | $(OUT_DIR)/$(CF_DIR)
-	$(CC) $(CFLAGS) $< -o $@ -lm
 
 $(OUT_DIR)/$(CF_DIR)/%: $(CF_DIR)/%.cpp | $(OUT_DIR)/$(CF_DIR)
 	$(CXX) $(CXXFLAGS) $< -o $@
+
+$(OUT_DIR)/$(CF_DIR)/%: $(CF_DIR)/%.c | $(OUT_DIR)/$(CF_DIR)
+	$(CC) $(CFLAGS) $< -o $@ -lm
 
 $(OUT_DIR)/$(CF_DIR)/%: $(CF_DIR)/%.rs | $(OUT_DIR)/$(CF_DIR)
 	$(RUSTC) $(RUSTFLAGS) $< -o $@
@@ -98,7 +99,7 @@ $(LC_PROBLEMS): %: $(OUT_DIR)/$(LC_DIR)/%.o
 		fi; \
 		"./$$bin"; \
 	fi
-	$(call COPY_TO_CLIPBOARD,$(LC_SRC))
+	@$(call COPY_TO_CLIPBOARD,$(LC_SRC))
 
 $(OUT_DIR)/$(LC_DIR)/%.o: $(LC_DIR)/%.cpp $(LC_DIR)/lc.h | $(OUT_DIR)/$(LC_DIR)
 	$(CXX) $(CXXFLAGS) -include $(LC_DIR)/lc.h -c $< -o $@
@@ -118,13 +119,8 @@ $(OUT_DIR)/$(LC_DIR)/%.o: $(LC_DIR)/%.rs | $(OUT_DIR)/$(LC_DIR)
 		$(RUSTC) $(RUSTFLAGS) --crate-type lib --emit=metadata $(OUT_DIR)/$(LC_DIR)/$*.rs -o $@; \
 	fi
 
-FILE ?= $(LATEST_SRC)
-copy:
-	@if [ -z "$(FILE)" ]; then \
-		echo "Error: no source files found in $(CF_DIR)/ or $(LC_DIR)/" >&2; \
-		exit 1; \
-	fi
-	$(call COPY_TO_CLIPBOARD,$(FILE))
+fetch:
+	@python3 cf.py fetch $(INPUT)
 
 $(OUT_DIR)/$(CF_DIR) $(OUT_DIR)/$(LC_DIR):
 	mkdir -p $@
