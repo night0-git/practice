@@ -8,7 +8,7 @@ CFLAGS    := -O2 -Wall -Wextra -std=c17
 CXX       := g++
 CXXFLAGS  := -O2 -Wall -Wextra -std=c++23
 RUSTC     := rustc
-RUSTFLAGS := -O --edition 2024
+RUSTFLAGS := -O --edition 2024 -A dead_code
 
 CF_SRCS := $(wildcard $(CF_DIR)/*.c $(CF_DIR)/*.cpp $(CF_DIR)/*.rs)
 LC_SRCS := $(wildcard $(LC_DIR)/*.c $(LC_DIR)/*.cpp $(LC_DIR)/*.rs)
