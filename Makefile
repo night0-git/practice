@@ -14,7 +14,7 @@ CF_SRCS := $(wildcard $(CF_DIR)/*.c $(CF_DIR)/*.cpp $(CF_DIR)/*.rs)
 LC_SRCS := $(wildcard $(LC_DIR)/*.c $(LC_DIR)/*.cpp $(LC_DIR)/*.rs)
 SRCS    := $(CF_SRCS) $(LC_SRCS)
 
-RESERVED    := all fetch clean no-sources
+RESERVED    := all fetch rand clean no-sources
 CF_PROBLEMS := $(filter-out $(RESERVED),$(sort $(basename $(notdir $(CF_SRCS)))))
 LC_PROBLEMS := $(filter-out $(RESERVED),$(sort $(basename $(notdir $(LC_SRCS)))))
 
@@ -63,7 +63,7 @@ set -e; \
 	printf "\nCopied %s to clipboard.\n" "$(1)"
 endef
 
-.PHONY: all fetch clean no-sources $(CF_PROBLEMS) $(LC_PROBLEMS)
+.PHONY: all fetch rand clean no-sources $(CF_PROBLEMS) $(LC_PROBLEMS)
 
 all: $(if $(LATEST),$(LATEST),no-sources)
 
@@ -121,6 +121,17 @@ $(OUT_DIR)/$(LC_DIR)/%.o: $(LC_DIR)/%.rs | $(OUT_DIR)/$(LC_DIR)
 
 fetch:
 	@python3 cf.py fetch $(INPUT)
+
+new:
+	@printf "1) c\n2) cpp\n3) rs\nLanguage: "; \
+	read -r choice || exit 1; \
+	case "$$choice" in \
+		1) ext=c ;; \
+		2) ext=cpp ;; \
+		3) ext=rs ;; \
+		*) echo "Invalid choice: $$choice" >&2; exit 1 ;; \
+	esac; \
+	python3 rand.py -c -f "$$ext" $(FROM)
 
 $(OUT_DIR)/$(CF_DIR) $(OUT_DIR)/$(LC_DIR):
 	mkdir -p $@
