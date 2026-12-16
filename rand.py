@@ -216,7 +216,9 @@ def create_file(problem: Problem, ext: str) -> pathlib.Path:
     folder = CF_PATH if problem.source == "CF" else LC_PATH
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{problem.id.lower()}.{ext}"
-    path.touch(exist_ok=False)
+    with open(path, "x", encoding="utf-8") as f:
+        if ext == "rs" and problem.source == "LC":
+            f.write("struct Solution;\n")
     return path
 
 
